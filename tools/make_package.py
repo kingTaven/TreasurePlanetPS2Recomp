@@ -26,12 +26,12 @@ def licenses(here):
 
 engine = top / 'engine'
 engine.mkdir(parents=True)
-tar = subprocess.run(['git', '-C', str(clone), 'archive', commit], capture_output=True, check=True).stdout
+tar = subprocess.run(['git', '-C', str(clone), '-c', 'core.autocrlf=false', 'archive', commit], capture_output=True, check=True).stdout
 with tarfile.open(fileobj=io.BytesIO(tar)) as t:
     t.extractall(engine, filter='data')
 outside = dict(os.environ, GIT_CEILING_DIRECTORIES=str(engine.parent))     # git must not take the folder for a part of another project
 for patch in sorted((HERE / 'patches').glob('*.patch')):
-    subprocess.run(['git', 'apply', '--whitespace=nowarn', str(patch)], cwd=engine, env=outside, check=True)
+    subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', '--whitespace=nowarn', str(patch)], cwd=engine, env=outside, check=True)
     print('changed with', patch.name)
 shutil.copy(HERE / 'assets/icon.ico', engine / 'assets/icon.ico')                 # the game window shows our icon too
 (engine / 'OUR_CHANGES.txt').write_text('ps2-native-recomp at commit %s, changed for Treasure Planet PS2 Recompiled with the patches in the folder source/patches.\n' % commit, newline='\n')

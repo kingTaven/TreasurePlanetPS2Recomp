@@ -8,6 +8,7 @@ get() {  # FOLDER REPOSITORY COMMIT PATCHES...
   local folder=$1 from=$2 commit=$3; shift 3
   if [ ! -e "$folder/.git" ]; then
     git init -q "$folder"
+    git -C "$folder" config core.autocrlf false  # as their authors wrote it, or the patches do not fit
     git -C "$folder" fetch -q --depth 1 "$from" "$commit" 2>/dev/null || git -C "$folder" fetch -q "$from"
     git -C "$folder" -c advice.detachedHead=false checkout -q "$commit"
     for p in "$@"; do git -C "$folder" apply --whitespace=nowarn "$PWD/$p"; done
