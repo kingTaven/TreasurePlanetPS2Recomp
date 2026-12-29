@@ -1,0 +1,53 @@
+diff --git a/runtime/src/quick_keys.inc b/runtime/src/quick_keys.inc
+index 9bf68c6..30ee7e0 100644
+--- a/runtime/src/quick_keys.inc
++++ b/runtime/src/quick_keys.inc
+@@ -665,7 +665,7 @@ void load() {
+     // As load_state() does: the state's memory may come from a build with other patches (a cave's data words, a switch table), and
+     // the emulation goes on from this point at once, not at the next frame boundary where the patches would be put back.
+     program_after_load();
+-    apply_patches(false);
++    apply_patches(false, true);
+     check_program_units();   // as load_state(): look at the units again now that the patches are back
+     g_resumed = true;
+     record_for_state(file, CardAt::own);  // a new recording from this state; the card is the one in use now, not the copy beside the state
+diff --git a/runtime/src/system.cpp b/runtime/src/system.cpp
+index 85f27dc..d11f399 100644
+--- a/runtime/src/system.cpp
++++ b/runtime/src/system.cpp
+@@ -353,9 +353,10 @@ std::uint64_t read_patch_word(std::uint32_t address, std::uint8_t bytes) {
+ // The widescreen switch (Options::wide_patches). The window thread only sets the request; the emulation thread takes it in
+ // apply_patches, so the picture's stretch and the game's words change between the same two frames.
+ std::atomic<int> g_wide_request{-1};             // -1 nothing asked, 0 off, 1 on
+-std::vector<std::uint64_t> g_wide_original;      // per line of wide_patches: the word at boot, before any patch
++std::vector<std::uint64_t> g_wide_original;      // per line of wide_patches: the game's own word, from boot on
++bool g_wide_in_place = false;                    // our words stand in the game's memory (a loaded state may hold them too)
+ 
+-void apply_patches(bool boot) {
++void apply_patches(bool boot, bool loaded = false) {
+     const int wide = snapshot::speculating() ? -1 : g_wide_request.exchange(-1);
+     if (wide >= 0 && (wide != 0) != g_options.widescreen) {
+         g_options.widescreen = wide != 0;
+@@ -374,8 +375,12 @@ void apply_patches(bool boot) {
+     if (g_wide_original.size() == g_options.wide_patches.size())
+         for (std::size_t i = 0; i < g_options.wide_patches.size(); ++i) {
+             const Patch &p = g_options.wide_patches[i];
+-            write_patch_word(p.address, p.bytes, g_options.widescreen ? p.value : g_wide_original[i]);
++            const std::uint64_t now = read_patch_word(p.address, p.bytes);
++            if (now != p.value) g_wide_original[i] = now;   // the game's own word, which may change while ours stands in its place
++            if (g_options.widescreen) write_patch_word(p.address, p.bytes, p.value);
++            else if (now == p.value && (g_wide_in_place || loaded)) write_patch_word(p.address, p.bytes, g_wide_original[i]);
+         }
++    g_wide_in_place = g_options.widescreen;
+ }
+ 
+ // PS2_TRACK=address,length (hex, bytes of main memory): at every frame print the words of that range that changed since the
+@@ -918,7 +923,7 @@ bool load_state(const std::uint8_t *data, std::size_t size) {
+         program_after_load();
+         // The state's memory may come from a build with other patches (a cave's data words, a table): put the patches that hold
+         // every frame back now, before the first frame runs, not at its end.
+-        apply_patches(false);
++        apply_patches(false, true);
+         // The memory was set from the state before the patches went back, and the program's units were looked at then (machine_state):
+         // a state from a build with other code patches had other words at the units' sample points, and those units stayed off.
+         check_program_units();

@@ -1,0 +1,47 @@
+name: Something is wrong
+description: A wrong picture or sound, a crash, a freeze, or a setup that fails
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Which level or menu, and what did you do right before?
+      placeholder: On the solar surfer in the second level the sky turned black after a jump.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: >-
+        Press F9 in the game while it is wrong. That makes a folder in data/reports: drag its info.txt, log.txt and picture.png here,
+        but please not the big .state files, they hold the game's memory. The game closed by itself? Drag in the newest file from data/logs.
+        The setup failed? Drag in setup.txt from data/logs.
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The number in the download's name, for example 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: pc
+    attributes:
+      label: Your PC
+      description: Windows version and graphics card, for example Windows 11, GeForce RTX 3060
+    validations:
+      required: false
+  - type: dropdown
+    id: again
+    attributes:
+      label: Does it happen again if you do the same thing?
+      options:
+        - Yes, every time
+        - Sometimes
+        - It happened once
+        - I haven't tried
+    validations:
+      required: true

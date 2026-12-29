@@ -1,0 +1,61 @@
+diff --git a/src/common/backends/imgui/launcher_imgui.cpp b/src/common/backends/imgui/launcher_imgui.cpp
+index 151b7b4..9b0be01 100644
+--- a/src/common/backends/imgui/launcher_imgui.cpp
++++ b/src/common/backends/imgui/launcher_imgui.cpp
+@@ -3508,7 +3508,7 @@ void draw_game_panel(LauncherModel* m, const LauncherTheme& th, bool fill_h = fa
+             ImGui::TableSetupColumn("v", ImGuiTableColumnFlags_WidthStretch);
+             ImGui::TableSetupColumn("status", ImGuiTableColumnFlags_WidthFixed, px(1));
+             if (m->region && m->region[0]) kv_row("Region", m->region, th, false, false);
+-            if (m->rom_present) kv_row("Game ID", m->rom_file, th, false, false);
++            if (m->rom_present) kv_row("Disc", m->rom_file, th, false, false);
+             ImGui::EndTable();
+         }
+         // Retail hosts opt into changing their game image by advertising its
+@@ -6083,7 +6083,18 @@ static void draw_peripherals(LauncherModel* m,const LauncherTheme& th) {
+     end_panel();
+ }
+ 
++static void draw_quick_mods(LauncherModel* m, const LauncherTheme& th);
++
+ void panel_controller_draw(LauncherModel* m, const LauncherTheme* th) {
++    // A PS2 host that takes every connected controller by itself has nothing to choose here: its switches stand in this place.
++    if (is_ps2_host(m) && m->hide_rebind && m->dashboard_quick_controls) {
++        const float w = ImGui::GetContentRegionAvail().x;
++        begin_container("ps2_quick", ImVec2(w, px(250)), ImGuiChildFlags_None);
++        if (begin_panel("ps2q", 0, true, false)) draw_quick_mods(m, *th);
++        end_panel();
++        end_container();
++        return;
++    }
+     draw_controllers_row(m, *th);
+     draw_peripherals(m,*th);
+ }
+@@ -6549,6 +6560,19 @@ void draw_display_controls(LauncherModel* m, const LauncherTheme& th) {
+     // from this card. Legacy scale/filter rows have no host consumer here.
+     if (is_ps2_host(m)) {
+         row_fullscreen(m, th);
++        if (launcher_model_internal_resolution_offered(m)) {
++            const float iw = settings_fit_w("Resolution", th, settings_widest_text(
++                launcher_model_internal_resolution_count(m),
++                [&](int i) { return launcher_model_internal_resolution_label_at(m, i); }), true);
++            row_label_right("Resolution", th, iw);
++            ImGui::SetNextItemWidth(iw);
++            internal_resolution_combo(m, "##internal_resolution");
++        }
++        if (m->widescreen_supported) {
++            row_label_right("Widescreen (16:9)", th, ImGui::GetFrameHeight());
++            bool on = m->s.widescreen != 0;
++            if (ImGui::Checkbox("##ps2_widescreen", &on)) launcher_model_toggle_widescreen(m);
++        }
+         return;
+     }
+ 
+@@ -17887,6 +17911,8 @@ void draw_setup_wizard_modal(LauncherModel* m, const LauncherTheme& th) {
+                               "Disc image (.cue .bin .img .iso .car .chd)",
+                               kPsxDiscNote);
+         ImGui::PushTextWrapPos(wrap_x);
++    } else if (is_ps2_host(m)) {
++        ImGui::TextColored(col(th.text_muted), "%s", ui_text(m->rom_help ? m->rom_help : "Select a full image of your own disc."));
+     } else if (plat == SETUP_PLAT_PSX) {
+         /* Keep the note as one wrapped TextColored block — SameLine +
+          * TextLinkOpenURL after a wrapped line leaves a huge empty gap in

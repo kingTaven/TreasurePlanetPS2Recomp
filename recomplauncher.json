@@ -1,0 +1,173 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Treasure Planet PS2 Recompiled",
+  "repo": "kingTaven/TreasurePlanetPS2Recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your disc image of Disney's Treasure Planet for the PlayStation 2, USA release (SCUS-97146): .iso or .chd",
+      "help": "A full image of your own disc. The PlayStation 1 game has a version of its own, Treasure Planet Recompiled.",
+      "role": "game",
+      "formats": [{ "type": "file", "extensions": ["iso", "chd"] }],
+      "check": { "iso9660": "SCUS_971.46", "ids": ["SCUS-97146"] }
+    }
+  ],
+  "prepare": {
+    "program": ["TreasurePlanetPS2.exe"],
+    "args": ["--prepare", "--disc={input:game}", "--data={data}"],
+    "label": "Building the game from your disc. The first time this downloads the build tools (300 MB).",
+    "done": ["{install}/engine/build/treasure-planet.txt"]
+  },
+  "start": {
+    "program": ["TreasurePlanetPS2.exe"],
+    "args": ["--no-launcher", "--disc={input:game}", "--data={data}"]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/keys.ini" }]
+    },
+    {
+      "id": "options",
+      "format": "ini",
+      "file": [{ "path": "{data}/options.ini" }]
+    }
+  ],
+  "settings": [
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "help": "How many times the console's size the game is drawn at. Higher is sharper and needs a faster graphics card.",
+      "group": "Picture",
+      "choices": [
+        { "label": "1x (as on the console)", "set": { "scale": "1" } },
+        { "label": "2x", "set": { "scale": "2" } },
+        { "label": "3x", "set": { "scale": "3" } },
+        { "label": "4x", "set": { "scale": "4" } },
+        { "label": "6x", "set": { "scale": "6" } },
+        { "label": "8x", "set": { "scale": "8" } }
+      ],
+      "defaults": { "scale": "2" }
+    },
+    {
+      "id": "widescreen",
+      "label": "Widescreen",
+      "help": "16:9, with more of the world left and right. Off is the console's 4:3.",
+      "group": "Picture",
+      "choices": [
+        { "label": "Off (4:3)", "set": { "widescreen": "off" } },
+        { "label": "On (16:9)", "set": { "widescreen": "on" } }
+      ],
+      "defaults": { "widescreen": "off" }
+    },
+    {
+      "id": "fullscreen",
+      "label": "Full screen",
+      "help": "F11 changes it while you play.",
+      "group": "Picture",
+      "in": "options",
+      "choices": [
+        { "label": "Off", "set": { "options/fullscreen": "off" } },
+        { "label": "On", "set": { "options/fullscreen": "on" } }
+      ],
+      "defaults": { "options/fullscreen": "off" }
+    },
+    {
+      "id": "look",
+      "label": "Picture style",
+      "help": "How the picture is enlarged to your screen. F2 changes it while you play.",
+      "group": "Picture",
+      "choices": [
+        { "label": "Sharp, smooth edges", "set": { "look": "sharp_edges" } },
+        { "label": "Sharp", "set": { "look": "sharp" } },
+        { "label": "Hard pixels", "set": { "look": "crisp" } },
+        { "label": "Hard pixels, smooth edges", "set": { "look": "crisp_edges" } },
+        { "label": "Soft, like an old TV", "set": { "look": "soft" } },
+        { "label": "Soft, smooth edges", "set": { "look": "soft_edges" } }
+      ],
+      "defaults": { "look": "sharp_edges" }
+    },
+    {
+      "id": "renderer",
+      "label": "Drawn by",
+      "help": "PCSX2's renderer is the faster one. Try the other if something looks wrong.",
+      "group": "Picture",
+      "advanced": true,
+      "choices": [
+        { "label": "PCSX2's renderer", "set": { "renderer": "pcsx2" } },
+        { "label": "The classic renderer", "set": { "renderer": "classic" } }
+      ],
+      "defaults": { "renderer": "pcsx2" }
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "group": "Sound",
+      "slider": { "key": "volume", "min": 0, "max": 100, "step": 5, "format": "%g" },
+      "defaults": { "volume": "100" }
+    },
+    {
+      "id": "background",
+      "label": "Silent in the background",
+      "help": "No sound while another window is in front.",
+      "group": "Sound",
+      "choices": [
+        { "label": "Off", "set": { "mute_in_background": "off" } },
+        { "label": "On", "set": { "mute_in_background": "on" } }
+      ],
+      "defaults": { "mute_in_background": "off" }
+    },
+    {
+      "id": "logos",
+      "label": "Skip the logos",
+      "help": "Straight to the title screen, without the logos and the opening film.",
+      "group": "Extras",
+      "in": "options",
+      "choices": [
+        { "label": "Off", "set": { "options/skip_logos": "off" } },
+        { "label": "On", "set": { "options/skip_logos": "on" } }
+      ],
+      "defaults": { "options/skip_logos": "off" }
+    },
+    {
+      "id": "levels",
+      "label": "Every level open",
+      "help": "Every level can be picked on the map from the start.",
+      "group": "Extras",
+      "in": "options",
+      "choices": [
+        { "label": "Off", "set": { "options/all_levels": "off" } },
+        { "label": "On", "set": { "options/all_levels": "on" } }
+      ],
+      "defaults": { "options/all_levels": "off" }
+    },
+    {
+      "id": "select",
+      "label": "Level Select",
+      "help": "The developers' own menu instead of the title screen: every level, boss and test place.",
+      "group": "Extras",
+      "in": "options",
+      "choices": [
+        { "label": "Off", "set": { "options/level_select": "off" } },
+        { "label": "On", "set": { "options/level_select": "on" } }
+      ],
+      "defaults": { "options/level_select": "off" }
+    }
+  ],
+  "saves": ["{data}/saves", "{data}/states"],
+  "folders": {
+    "saves": [{ "path": "{data}/saves" }],
+    "textures": [{ "path": "{data}/textures" }],
+    "logs": [{ "path": "{data}/logs" }]
+  },
+  "actions": [
+    { "id": "saves", "label": "Open Saves Folder", "open": "saves" },
+    { "id": "textures", "label": "Open Textures Folder", "open": "textures" },
+    { "id": "logs", "label": "Open Logs Folder", "open": "logs" }
+  ],
+  "system": {
+    "windows": { "version": "10.0.17134" }
+  }
+}

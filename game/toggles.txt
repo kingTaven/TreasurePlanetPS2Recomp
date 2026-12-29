@@ -1,0 +1,41 @@
+# Instructions with a second version, used while a word in the game's memory holds a value: address, second version, address of the word, value.
+#
+# The game's own 16:9 picture (the word at 00382370 is 2, the third choice on its Display page) widens the camera and crops the films, but
+# stretches everything flat. These put the display, the menus, the letters and the disc of the
+# loading screen into their right shape:
+0014242C 3C090050 00382370 2
+0014243C 2529C000 00382370 2
+002C4170 3C083FAA 00382370 2
+002C4174 3508AAAB 00382370 2
+001476E0 24070300 00382370 2
+# ... and these keep what covers the whole picture as wide as the picture: the dark layers behind the menus (three), the level menu's
+# background, the fades of the loading screen and of the portal, and the black bars of the scenes.
+00108184 2404FF95 00382370 2
+00108198 24060356 00382370 2
+0013EFA8 2404FF95 00382370 2
+0013EF7C 24060356 00382370 2
+00133448 2404FF95 00382370 2
+0013346C 24060356 00382370 2
+00142BAC 2404FF95 00382370 2
+00142BCC 24060356 00382370 2
+001479E4 2404FF95 00382370 2
+001479FC 24060356 00382370 2
+001FA334 2404FF95 00382370 2
+001FA340 24060356 00382370 2
+001FA3F8 2404FF95 00382370 2
+001FA404 24060356 00382370 2
+0014A57C 2494FFA5 00382370 2
+0014A598 24B200E6 00382370 2
+# The pieces of the display go to the edges of the wide picture. A piece asks for the left and the right edge; these two answer 48 steps
+# further left (the pieces on the left add it twice, so they move 96) and 144 further right (the pieces on the right add both: 96 too):
+001559C8 2402FFD0 00382370 2
+00155A68 24020090 00382370 2
+# ... and the hint box and the message box stay in the middle:
+0015621C 240700E3 00382370 2
+0014E6FC 2450FFD0 00382370 2
+# Level Select: the start goes to the developers' level menu.
+0012EC3C 24020001 002C4164 1
+# Every level open on the map.
+0012BFC8 24020400 002C4168 1
+00144C48 24030400 002C4168 1
+00144D1C 24030400 002C4168 1

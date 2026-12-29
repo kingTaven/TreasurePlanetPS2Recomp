@@ -1,0 +1,3 @@
+1 00382370 4 2
+# What stands in the game's memory while widescreen is on (F1 switches it): 2 is the game's own 16:9 picture, the third
+# choice on its Display page. What changes with it: toggles.txt.

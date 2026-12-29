@@ -1,0 +1,9 @@
+/engine/
+/build/
+/data/
+/dist/
+*.iso
+*.chd
+*.bin
+*.ps2
+/recomp-ui/

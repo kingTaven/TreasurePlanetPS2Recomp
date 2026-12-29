@@ -1,0 +1,59 @@
+gametitle=Treasure Planet (USA, SCUS-97146)
+comment=Our own additions to the game's code. Every line is ours, none is copied from the game. docs/OPTIONS.md explains them.
+
+[Options]
+// Skip the logos and the opening film. The game puts four films in its waiting list at the start; each of the four calls goes through
+// this small routine now, which leaves the film out while the word at 002C416C is not 0.
+patch=1,EE,0012EC9C,word,0C0B1048
+patch=1,EE,0012ECA8,word,0C0B1048
+patch=1,EE,0012ECB4,word,0C0B1048
+patch=1,EE,0012ECC0,word,0C0B1048
+patch=1,EE,002C4120,word,3C08002C
+patch=1,EE,002C4124,word,8D08416C
+patch=1,EE,002C4128,word,15000003
+patch=1,EE,002C412C,word,00000000
+patch=1,EE,002C4130,word,0804C4AC
+patch=1,EE,002C4134,word,00000000
+patch=1,EE,002C4138,word,03E00008
+patch=1,EE,002C413C,word,00000000
+
+// Widescreen: the game's own 16:9 picture (toggles.txt) stretches everything flat. The two routines below put that right. With widescreen
+// off they change nothing: the numbers marked "widescreen" are switched by toggles.txt.
+// 1. Everything flat (the display, menus, letters) is drawn with a sideways scale and place of our choice, then the game's numbers come
+// back. It stands in the room of two old menu pages that nothing uses any more.
+patch=1,EE,00130F4C,word,0C050906 // jal, instead of 00235B30
+patch=1,EE,00130F50,word,3C0A0030 // lui t2, 0x30
+patch=1,EE,00142418,word,27BDFFE0 // addiu sp, sp, -0x20
+patch=1,EE,0014241C,word,FFBF0000 // sd ra, 0(sp)
+patch=1,EE,00142420,word,794BE900 // lq t3, -0x1700(t2)      the four numbers: place and scale of everything flat
+patch=1,EE,00142424,word,7FAB0010 // sq t3, 0x10(sp)
+patch=1,EE,00142428,word,8D48E900 // lw t0, -0x1700(t2)      the place, sideways
+patch=1,EE,0014242C,word,3C090000 // lui t1, 0               widescreen: 0x50, that is 80 pixels
+patch=1,EE,00142430,word,01094021 // addu t0, t0, t1
+patch=1,EE,00142434,word,AD48E900 // sw t0, -0x1700(t2)
+patch=1,EE,00142438,word,8D49E908 // lw t1, -0x16F8(t2)      the scale, sideways: 16 steps a pixel
+patch=1,EE,0014243C,word,25290000 // addiu t1, t1, 0         widescreen: -0x4000, that is 4 steps less
+patch=1,EE,00142440,word,0C08D6CC // jal 00235B30, the game's own drawing of everything flat
+patch=1,EE,00142444,word,AD49E908 // sw t1, -0x16F8(t2)
+patch=1,EE,00142448,word,7BAB0010 // lq t3, 0x10(sp)
+patch=1,EE,0014244C,word,3C0A0030 // lui t2, 0x30
+patch=1,EE,00142450,word,7D4BE900 // sq t3, -0x1700(t2)      the game's own numbers again
+patch=1,EE,00142454,word,DFBF0000 // ld ra, 0(sp)
+patch=1,EE,00142458,word,03E00008 // jr ra
+patch=1,EE,0014245C,word,27BD0020 // addiu sp, sp, 0x20
+// 2. The same for the models in the display.
+patch=1,EE,00130F28,word,0C0B105C // jal, instead of 00235250
+patch=1,EE,002C4170,word,3C083F80 // lui t0, 0x3F80          1.0; widescreen: 1.3333
+patch=1,EE,002C4174,word,35080000 // ori t0, t0, 0
+patch=1,EE,002C4178,word,0808D494 // j 00235250
+patch=1,EE,002C417C,word,AC680180 // sw t0, 0x180(v1)
+// 3. In front of the display the game clears the depth of the picture, for 640 steps only. Its routine at 002A67C0 clears all of it.
+patch=1,EE,00153E4C,word,0C0A99F0
+patch=1,EE,00155D94,word,0C0A99F0
+// 4. The turning disc of the loading screen. Its colour is written in one go instead of byte by byte, which leaves room to write its width.
+patch=1,EE,001476E0,word,24070400 // li a3, 0x400             1.0; widescreen: 0.75
+patch=1,EE,001476EC,word,3C08FF80 // lui t0, 0xFF80
+patch=1,EE,00147700,word,35088080 // ori t0, t0, 0x8080
+patch=1,EE,00147708,word,AFA80090 // sw t0, 0x90(sp)          the colour
+patch=1,EE,0014770C,word,AFA70060 // sw a3, 0x60(sp)          the width
+patch=1,EE,00147714,word,00000000 // nop

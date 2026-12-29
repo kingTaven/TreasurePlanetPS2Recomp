@@ -1,0 +1,13 @@
+Treasure Planet PS2 Recompiled
+Copyright (c) 2026 Taven and contributors
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that
+it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+The full text is in LICENSE.
+
+The folder engine is ps2-native-recomp by exoteric33 and contributors, at the commit named in engine/OUR_CHANGES.txt, changed with the
+patches in the folder patches (in the download: source/patches). Its own notices are in engine/NOTICE.txt and engine/LICENSE-MIT.txt.
+The setup downloads the build tools, wgpu-native, SDL2 and the DirectX Shader Compiler from their makers' pages. They are not in this
+download and keep their own licenses.
+Nothing of the game is in here: no code, no sound, no picture.

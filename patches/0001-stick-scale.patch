@@ -1,0 +1,45 @@
+diff --git a/host/stick_map.hpp b/host/stick_map.hpp
+index 050d756..9779c52 100644
+--- a/host/stick_map.hpp
++++ b/host/stick_map.hpp
+@@ -27,4 +27,19 @@ inline void to_bytes(int vx, int vy, std::uint8_t &x, std::uint8_t &y) {
+     y = byte(vy);
+ }
+ 
++// The way PCSX2 reads a stick (PadDualshock2::Set, "AxisScale", 1.33 unless changed there): each axis on its own times `scale`, cut off
++// at the end. For a game that goes by the length of the push (Treasure Planet: nothing below 48 of 128, full speed
++// at 128): to_bytes makes half a push into a corner longer than half a push straight ahead (its speed 0.028 against 0.004); this way a
++// push counts the same in every direction, and as much as in PCSX2. An axis in the middle stays 0x80 here, not PCSX2's 0x7F.
++inline void to_bytes_scaled(int vx, int vy, double scale, std::uint8_t &x, std::uint8_t &y) {
++    const auto byte = [scale](int v) {
++        const double push = std::abs(static_cast<double>(v)) / (v < 0 ? 32768.0 : 32767.0);
++        const auto raw = static_cast<unsigned>(std::clamp(push * scale * 255.0, 0.0, 255.0));
++        if (raw == 0) return static_cast<std::uint8_t>(0x80);
++        return static_cast<std::uint8_t>(v > 0 ? 127u + (raw + 1u) / 2u : 127u - raw / 2u);
++    };
++    x = byte(vx);
++    y = byte(vy);
++}
++
+ }  // namespace stick_map
+diff --git a/host/window.cpp b/host/window.cpp
+index 8f3e21c..53386cb 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -271,7 +271,15 @@ bool attach_gpu() {
+ // or the mouse already pushed (not 0x80) is left alone; the keyboard's own diagonal is shorter on purpose (push_stick).
+ void stick(SDL_GameController *pad, SDL_GameControllerAxis ax, SDL_GameControllerAxis ay, std::uint8_t &x, std::uint8_t &y) {
+     std::uint8_t px, py;
+-    stick_map::to_bytes(SDL_GameControllerGetAxis(pad, ax), SDL_GameControllerGetAxis(pad, ay), px, py);
++    // PS2_STICK_SCALE=1.33 reads both sticks the way PCSX2 does (to_bytes_scaled); without it nothing changes
++    static const double scale = [] {
++        const double v = std::atof(ps2::os::env("PS2_STICK_SCALE").c_str());
++        if (!(v >= 0.5 && v <= 3.0)) return 0.0;
++        std::fprintf(stderr, "[pad] sticks scaled by %.2f on each axis (PS2_STICK_SCALE)\n", v);
++        return v;
++    }();
++    if (scale > 0) stick_map::to_bytes_scaled(SDL_GameControllerGetAxis(pad, ax), SDL_GameControllerGetAxis(pad, ay), scale, px, py);
++    else stick_map::to_bytes(SDL_GameControllerGetAxis(pad, ax), SDL_GameControllerGetAxis(pad, ay), px, py);
+     if (x == 0x80) x = px;
+     if (y == 0x80) y = py;
+ }

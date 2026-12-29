@@ -1,0 +1,119 @@
+diff --git a/host/keymap.cpp b/host/keymap.cpp
+index 968acc6..277b7ec 100644
+--- a/host/keymap.cpp
++++ b/host/keymap.cpp
+@@ -21,23 +21,23 @@ struct Info {
+ 
+ // One row for every Action, in the order of the enum.
+ constexpr Info kInfo[ActionCount] = {
+-    {"dpad_up", "D-pad: the menus, and whatever the game does with it"},
++    {"dpad_up", "D-pad: the menus"},
+     {"dpad_down", ""},
+     {"dpad_left", ""},
+     {"dpad_right", ""},
+-    {"left_up", "left stick (walking): all the way in one direction; two keys make a diagonal"},
++    {"left_up", "left stick (walking, steering): all the way in one direction; two keys make a diagonal"},
+     {"left_down", ""},
+     {"left_left", ""},
+     {"left_right", ""},
+-    {"right_up", "right stick (God of War II: the evade roll; most games: the camera)"},
++    {"right_up", "right stick: turns the camera"},
+     {"right_down", ""},
+     {"right_left", ""},
+     {"right_right", ""},
+-    {"cross", "the four buttons on the right"},
++    {"cross", "cross: jump, on the board gas; circle: use, spin; square: slash, on the board brake; triangle: look around"},
+     {"circle", ""},
+     {"square", ""},
+     {"triangle", ""},
+-    {"l1", "the four shoulder buttons"},
++    {"l1", "l1: crouch, on the board sail down; r1: crouch, on the board jump; l2: tasks and beacons; r2: the camera behind Jim"},
+     {"r1", ""},
+     {"l2", ""},
+     {"r2", ""},
+@@ -45,8 +45,8 @@ constexpr Info kInfo[ActionCount] = {
+     {"r3", ""},
+     {"start", "Start and Select"},
+     {"select", ""},
+-    {"roll", "roll: while it is held, the walk keys push the right stick as well, which is God of War's evade roll"},
+-    {"rage", "one key that presses L3 and R3 together (God of War's rage)"},
++    {"roll", "while it is held, the walk keys push the right stick as well (this game has no use for it)"},
++    {"rage", "one key that presses L3 and R3 together (this game has no use for it)"},
+     {"help", "a key that shows the key card at once (none by default: F1 opens the quick menu, whose Keys entry shows the card)"},
+     {"menu", "another key for the quick menu (none by default: F1 opens it; on a controller: hold Select, then press Start, or press the Guide button)"},
+ };
+@@ -382,16 +382,16 @@ Config defaults() {
+     set(Circle, {SDL_SCANCODE_E, kMouseMiddle});
+     set(Square, {kMouseLeft});
+     set(Triangle, {kMouseRight});
+-    set(L1, {SDL_SCANCODE_LSHIFT, kMouseX2});
+-    set(R1, {SDL_SCANCODE_F});
++    set(L1, {SDL_SCANCODE_LSHIFT, SDL_SCANCODE_LCTRL, kMouseX2});
++    set(R1, {SDL_SCANCODE_F, kMouseX1});
+     set(L2, {SDL_SCANCODE_Q});
+     set(R2, {SDL_SCANCODE_R});
+     set(L3, {SDL_SCANCODE_X});
+     set(R3, {SDL_SCANCODE_C});
+     set(Start, {SDL_SCANCODE_ESCAPE});
+     set(Select, {SDL_SCANCODE_TAB, SDL_SCANCODE_BACKSPACE});
+-    set(Roll, {SDL_SCANCODE_LCTRL, kMouseX1});
+-    set(Rage, {SDL_SCANCODE_V});
++    set(Roll, {});
++    set(Rage, {});
+     set(Help, {});  // H used to be the key card; it was easy to hit by mistake, F1 opens the quick menu now
+     set(Menu, {});
+     const auto set_pad_btn = [&](Action a, SDL_GameControllerButton b) {
+@@ -743,20 +743,17 @@ std::string default_file_text() {
+ std::string card_text(const Config &c) {
+     std::string t = "The game window must be in front.\n\n";
+     const auto line = [&](const std::string &label, const std::string &keys) { t += label + ":  " + keys + "\n"; };
+-    line("Walk (up, left, down, right)", list(c, LeftUp) + ", " + list(c, LeftLeft) + ", " + list(c, LeftDown) + ", " + list(c, LeftRight));
+-    std::string roll;
+-    for (int input : c.inputs[Roll]) roll += (roll.empty() ? "" : " or ") + input_name(input);
+-    line("Roll (evade)", roll.empty() ? "none" : "hold " + roll + " and press a walk key");
+-    line("Cross (jump, confirm)", list(c, Cross));
+-    line("Square (light attack)", list(c, Square));
+-    line("Triangle (heavy attack, back)", list(c, Triangle));
+-    line("Circle (grab)", list(c, Circle));
+-    line("L1 (block)", list(c, L1));
+-    line("R1 (use, open, climb)", list(c, R1));
+-    line("L2 (magic)", list(c, L2));
+-    line("R2 (sub-weapon)", list(c, R2));
+-    line("Rage (L3 and R3 together)", list(c, Rage));
+-    line("Start (pause, press start)", list(c, Start));
++    line("Walk, steer (up, left, down, right)", list(c, LeftUp) + ", " + list(c, LeftLeft) + ", " + list(c, LeftDown) + ", " + list(c, LeftRight));
++    line("Camera (up, left, down, right)", list(c, RightUp) + ", " + list(c, RightLeft) + ", " + list(c, RightDown) + ", " + list(c, RightRight));
++    line("Cross (jump, confirm; board: gas)", list(c, Cross));
++    line("Square (slash; board: brake)", list(c, Square));
++    line("Circle (use, spin)", list(c, Circle));
++    line("Triangle (look around, back)", list(c, Triangle));
++    line("L1 (crouch; board: sail down)", list(c, L1));
++    line("R1 (crouch; board: jump)", list(c, R1));
++    line("L2 (tasks and beacons)", list(c, L2));
++    line("R2 (camera behind Jim)", list(c, R2));
++    line("Start (pause)", list(c, Start));
+     line("Select", list(c, Select));
+     line("D-pad (menus)", list(c, DpadUp) + ", " + list(c, DpadDown) + ", " + list(c, DpadLeft) + ", " + list(c, DpadRight));
+     line("L3, R3 (sticks pressed in)", list(c, L3) + ", " + list(c, R3));
+@@ -774,7 +771,7 @@ const char *action_label(int action) {
+     static const char *const labels[kChangeableCount] = {
+         "D-pad Up", "D-pad Down", "D-pad Left", "D-pad Right", "Left stick Up", "Left stick Down", "Left stick Left", "Left stick Right",
+         "Right stick Up", "Right stick Down", "Right stick Left", "Right stick Right", "Cross", "Circle", "Square", "Triangle",
+-        "L1", "R1", "L2", "R2", "L3", "R3", "Start", "Select", "Roll", "Rage (L3 + R3)"};
++        "L1", "R1", "L2", "R2", "L3", "R3", "Start", "Select"};
+     return action >= 0 && action < kChangeableCount ? labels[action] : action_name(action);
+ }
+ 
+diff --git a/host/keymap.hpp b/host/keymap.hpp
+index 62d2f26..b77df43 100644
+--- a/host/keymap.hpp
++++ b/host/keymap.hpp
+@@ -123,7 +123,7 @@ const char *action_name(int action);  // the word used in keys.ini
+ 
+ // The quick menu's "Change keys" page (docs/keys.md): one line for every button of the controller and for roll and rage, in the order of
+ // keys.ini (the actions 0 to kChangeableCount - 1; help and menu are left to the file).
+-constexpr int kChangeableCount = Rage + 1;
++constexpr int kChangeableCount = Select + 1;  // Roll and Rage are for other games
+ const char *action_label(int action);                      // "Square", "Left stick Up", "Rage (L3 + R3)"
+ std::string keys_text(const Config &config, int action);   // "Left Mouse", "Space, Enter, Keypad Enter", "none"
+ // keys.ini text with the line of `action` set to the keys in `config` (other lines, comments included, untouched; the line is added at the end when missing)

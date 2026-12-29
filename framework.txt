@@ -1,0 +1,5 @@
+What this is built from, and the exact state of each. tools/get_sources.sh fetches both and applies the patches.
+framework https://github.com/exoteric33/ps2-native-recomp
+commit 34c8b07ff94622bb5021c3a3ae77e4c60f3aef85
+recomp-ui https://github.com/RetroPortingToolKit/recomp-ui
+recomp-ui-commit 4c50bf0937fb4acdbd842aedd97d683e8a6f9739
