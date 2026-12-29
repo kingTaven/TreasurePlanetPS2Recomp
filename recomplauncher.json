@@ -16,7 +16,7 @@
   "prepare": {
     "program": ["TreasurePlanetPS2.exe"],
     "args": ["--prepare", "--disc={input:game}", "--data={data}"],
-    "label": "Building the game from your disc. The first time this downloads the build tools (300 MB).",
+    "label": "Building the game from your disc. The first time this downloads the build tools and libraries (360 MB).",
     "done": ["{install}/engine/build/treasure-planet.txt"]
   },
   "start": {

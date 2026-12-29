@@ -30,7 +30,7 @@ struct Options {  // data/options.ini
 };
 Options read_options(const Places &);
 void write_options(const Places &, const Options &);
-void write_first_keys(const Places &);  // data/keys.ini, if there is none yet
+void write_first_keys(const Places &);  // data/keys.ini, if there is none yet, and the lines it must have
 std::string read_key(const Places &, const std::string &name, const std::string &otherwise);  // one line of data/keys.ini
 void write_key(const Places &, const std::string &name, const std::string &value);
 fs::path remembered_disc(const Places &);
@@ -38,6 +38,7 @@ void remember_disc(const Places &, const fs::path &);
 
 bool built(const Places &);  // the game of this very release is there
 bool setup(const Places &, const fs::path &disc, const Say &, std::string &problem);
+std::string save_icon(const std::string &model);  // the figure of the game's own save as an .ico, or nothing (save_icon.cpp)
 int play(const Places &, fs::path disc, const Options &, std::string &problem);  // comes back when the game is closed
 
 std::string text(const fs::path &);  // UTF-8

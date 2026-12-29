@@ -33,7 +33,7 @@ outside = dict(os.environ, GIT_CEILING_DIRECTORIES=str(engine.parent))     # git
 for patch in sorted((HERE / 'patches').glob('*.patch')):
     subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', '--whitespace=nowarn', str(patch)], cwd=engine, env=outside, check=True)
     print('changed with', patch.name)
-shutil.copy(HERE / 'assets/icon.ico', engine / 'assets/icon.ico')                 # the game window shows our icon too
+shutil.copy(HERE / 'assets/icon.ico', engine / 'assets/icon.ico')                 # until the setup has drawn the game's own (src/save_icon.cpp)
 (engine / 'OUR_CHANGES.txt').write_text('ps2-native-recomp at commit %s, changed for Treasure Planet PS2 Recompiled with the patches in the folder source/patches.\n' % commit, newline='\n')
 
 shutil.copy(HERE / 'build/TreasurePlanetPS2.exe', top)

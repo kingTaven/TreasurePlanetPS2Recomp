@@ -7,6 +7,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cwchar>
+#include <thread>
 
 namespace {
 const tp::Places *g_places;
@@ -15,6 +17,28 @@ std::string g_disc;
 
 template <std::size_t N> void put(char (&to)[N], const std::string &s) { std::snprintf(to, N, "%s", s.c_str()); }
 
+// The start window shows the game's icon too, once the setup has drawn it from the disc. This program's file keeps ours: the download
+// holds nothing of the game.
+void show_icon(const tp::fs::path &icon) {
+    std::thread([icon] {
+        for (int i = 0; i < 200; ++i, Sleep(50)) {
+            HWND window = nullptr;
+            EnumWindows([](HWND w, LPARAM found) -> BOOL {
+                DWORD process = 0;
+                wchar_t kind[16]{};
+                GetWindowThreadProcessId(w, &process), GetClassNameW(w, kind, 16);
+                if (process != GetCurrentProcessId() || std::wcscmp(kind, L"SDL_app") || !IsWindowVisible(w)) return TRUE;  // SDL has unseen ones as well
+                *reinterpret_cast<HWND *>(found) = w;
+                return FALSE;
+            }, LPARAM(&window));
+            if (!window) continue;
+            for (const auto &[kind, size] : {std::pair<WPARAM, int>{ICON_BIG, 256}, {ICON_SMALL, 32}})
+                if (HANDLE picture = LoadImageW(nullptr, icon.c_str(), IMAGE_ICON, size, size, LR_LOADFROMFILE)) SendMessageW(window, WM_SETICON, kind, LPARAM(picture));
+            return;
+        }
+    }).detach();
+}
+
 int prepare(const char *source, char *out, size_t cap, char *error, size_t error_cap, RecompLauncherCPrepareProgressFn report, void *ctx) {
     std::string problem;
     const bool fine = tp::setup(*g_places, tp::path(source ? source : ""), [&](float part, const std::string &words) {
@@ -22,6 +46,7 @@ int prepare(const char *source, char *out, size_t cap, char *error, size_t error
         return true;
     }, problem);
     std::snprintf(out, cap, "%s", source ? source : "");
+    if (fine) show_icon(g_places->engine / "build" / "icon.ico");
     std::snprintf(error, error_cap, "%s", problem.c_str());
     return fine;
 }
@@ -125,7 +150,7 @@ int launcher(const tp::Places &places, tp::Options &options, std::string disc) {
     game.prepare_with_progress = prepare;
     game.prepare_section_title = "Build the game from your disc";
     game.prepare_disc_label = "Build the game";
-    game.prepare_disc_note = "The first time this downloads the build tools from their makers' pages (300 MB) and takes a few minutes.";
+    game.prepare_disc_note = "The first time this downloads the build tools and libraries from their makers' pages (360 MB) and takes a few minutes.";
     game.prepare_busy_status = "Building the game";
     game.prepare_success_status = "Ready to play";
     game.persist_setup = keep_disc;
@@ -143,6 +168,7 @@ int launcher(const tp::Places &places, tp::Options &options, std::string disc) {
     recomp_launcher_set_game_version(tp::version().c_str());
     char chosen[4096] = "";
     const std::string home = tp::text(places.install);
+    if (!game.needs_setup) show_icon(places.engine / "build" / "icon.ico");
     const int answer = recomp_launcher_run_window("Treasure Planet PS2 Recompiled", &s, &game, home.c_str(), g_disc.c_str(), chosen, sizeof chosen);
     if (answer == 2) {
         MessageBoxW(nullptr, L"The start window could not open. Update your graphics driver, or start the game from RecompLauncher.", L"Treasure Planet PS2 Recompiled", MB_ICONWARNING);

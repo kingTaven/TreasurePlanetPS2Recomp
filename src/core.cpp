@@ -117,16 +117,23 @@ struct Image {
         root = le(&v[156 + 2]), root_size = le(&v[156 + 10]);
         return true;
     }
-    std::optional<std::string> file(const std::string &name) {  // in the top folder
-        const std::string dir = read(std::uint64_t(root) * 2048, std::min<std::uint32_t>(root_size, 1 << 20));
-        for (std::size_t i = 0; i + 33 < dir.size();) {
-            const std::size_t length = std::uint8_t(dir[i]);
-            if (!length) { i = (i / 2048 + 1) * 2048; continue; }
-            const std::string found = dir.substr(i + 33, std::uint8_t(dir[i + 32]));
-            if (found.substr(0, found.find(';')) == name) return read(std::uint64_t(le(&dir[i + 2])) * 2048, le(&dir[i + 10]));
-            i += length;
+    std::optional<std::string> file(const std::string &name) {  // "SYSTEM.CNF" in the top folder, "DISK0/NAME" in the folder DISK0
+        std::uint32_t at = root, size = root_size;
+        for (std::size_t from = 0;;) {
+            const std::size_t to = std::min(name.find('/', from), name.size());
+            const std::string dir = read(std::uint64_t(at) * 2048, std::min<std::uint32_t>(size, 1 << 20)), part = name.substr(from, to - from);
+            bool found = false;
+            for (std::size_t i = 0; i + 33 < dir.size() && !found;) {
+                const std::size_t length = std::uint8_t(dir[i]);
+                if (!length) { i = (i / 2048 + 1) * 2048; continue; }
+                const std::string entry = dir.substr(i + 33, std::uint8_t(dir[i + 32]));
+                if (entry.substr(0, entry.find(';')) == part) at = le(&dir[i + 2]), size = le(&dir[i + 10]), found = true;
+                i += length;
+            }
+            if (!found) return {};
+            if (to == name.size()) return read(std::uint64_t(at) * 2048, size);
+            from = to + 1;
         }
-        return {};
     }
 };
 
@@ -379,6 +386,9 @@ void write_options(const Places &p, const Options &o) {
 void write_first_keys(const Places &p) {
     std::error_code e;
     if (!fs::exists(p.data / "keys.ini", e)) write_file(p.data / "keys.ini", "# written by the app before the first start\nrenderer = pcsx2\nscale = 2\n");
+    // A line that is missing means the engine's own choice (its older renderer, 1x). After the first start of 0.1.0 the resolution was gone.
+    for (const auto &[name, value] : {std::pair{"renderer", "pcsx2"}, std::pair{"scale", "2"}})
+        if (read_key(p, name, "").empty()) write_key(p, name, value);
 }
 std::string read_key(const Places &p, const std::string &name, const std::string &otherwise) {
     std::istringstream in(read_file(p.data / "keys.ini"));
@@ -448,13 +458,16 @@ bool setup(const Places &p, const fs::path &disc, const Say &say, std::string &p
         words = t;
         wanted = say(part, t) && wanted;
     };
+    const std::string folder = text(p.install);
     std::string last, error;
     const auto keep = [&](const std::string &l) {
         log << without_home(l) << "\n" << std::flush;
         if (!trim(l).empty()) last = trim(l);
     };
     const auto failed = [&](const std::string &what) {
-        problem = wanted ? what + (error.empty() ? last.empty() ? "" : " The last line was: " + last : " " + error) + " The whole log is " + text(p.data / "logs" / "setup.txt") + "."
+        std::string why = error.empty() ? last.empty() ? "" : " The last line was: " + last : " " + error;
+        if (!why.empty() && !std::strchr(".!?", why.back())) why += '.';
+        problem = wanted ? what + why + (folder.size() > 115 ? " The game's folder has a very long name (" + std::to_string(folder.size()) + " characters), and Windows stops many programs at 260 in all. A shorter one may help, like D:\\Games\\TreasurePlanet." : "") + " The whole log is " + text(p.data / "logs" / "setup.txt") + "."
                          : "The setup was stopped.";
         log << without_home(problem) << "\n";
         return false;
@@ -463,11 +476,12 @@ bool setup(const Places &p, const fs::path &disc, const Say &say, std::string &p
     step(0.f, "Checking your disc");
     const Disc d = check_disc(disc);
     if (!d.good) { problem = d.reason; log << without_home(d.reason) << "\n"; return false; }
-    const std::string folder = text(p.install);
     if (folder.find_first_of(";%!") != std::string::npos) { problem = "The build tools can't work in a folder with ; % or ! in its name. Move the game's folder: " + folder; return false; }
     if (fs::space(p.install, e).available < 2'000'000'000ull && !fs::exists(p.engine / "tools" / "portable" / "llvm-mingw", e)) { problem = "Building the game needs 2 GB of free room on the drive with the game's folder: " + folder; log << without_home(problem) << "\n"; return false; }
     if (!fs::exists(p.engine / "scripts" / "port.sh", e)) { problem = "The folder engine is missing beside this program. Unpack the whole download first."; return false; }
     if (built(p)) { remember_disc(p, d.packed ? unpacked(p) : disc); if (!d.packed || fs::exists(unpacked(p), e)) { step(1.f, "Already built"); return true; } }
+    // An update is built from nothing: the build goes by the files' dates, and those of an unpacked update can be older than the last build.
+    if (const std::string before = trim(read_file(stamp(p))); !before.empty() && before != version()) fs::remove_all(p.engine / "build", e);
     fs::remove(stamp(p), e);
 
     // 1. The build tools: the engine's own script fetches each from its makers' page and checks its fingerprint.
@@ -528,6 +542,10 @@ bool setup(const Places &p, const fs::path &disc, const Say &say, std::string &p
     Image source;
     source.open(image);
     if (!vector_programs(p, source.file(kProgram).value_or(""), problem)) return false;
+    const std::string icon = save_icon(source.file("DISK0/SVICON1.ICO").value_or(""));
+    if (!icon.empty() && write_file(p.engine / "assets" / "icon.ico", icon) && write_file(p.engine / "build" / "icon.ico", icon))  // the second one for the start window
+        fs::last_write_time(p.engine / "host" / "ps2run.rc", fs::file_time_type::clock::now(), e);  // or an update keeps the old icon: the build only looks at this file
+    else log << "The icon could not be drawn from the disc, the game keeps ours.\n";
     const fs::path game = p.install / "game", there = p.engine / "games" / kGame / "disc.iso";
     fs::remove(there, e);  // the engine's link to the disc image of an earlier setup
     bool building = false;
@@ -564,6 +582,12 @@ int play(const Places &p, fs::path disc, const Options &o, std::string &problem)
     const fs::path cache = p.data / "cache", saves = p.data / "saves", made = p.engine / "games" / kGame;
     for (const auto &f : {cache / "live", cache / "shaders", saves}) fs::create_directories(f, e);
     write_first_keys(p);
+    // In 0.1.0 the F1 menu could change to the engine's older renderer: the game stood still for 15 seconds, the picture was worse, and the
+    // choice stayed. It is put back once; after that a line written by hand counts.
+    if (const fs::path once = cache / "renderer.txt"; !fs::exists(once, e)) {
+        if (read_key(p, "renderer", "") == "classic") write_key(p, "renderer", "pcsx2");
+        write_file(once, "0.1.1 looked here for the older renderer, once.\n");
+    }
     std::string words = read_file(made / "patches.txt");
     if (!words.empty() && words.back() != '\n') words += '\n';
     for (const auto &[place, on] : {std::pair{kSelect, o.level_select}, std::pair{kLevels, o.all_levels}, std::pair{kLogos, o.skip_logos}})

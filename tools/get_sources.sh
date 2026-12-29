@@ -17,4 +17,4 @@ get() {  # FOLDER REPOSITORY COMMIT PATCHES...
 }
 get engine "${1:-$(pin framework)}" "$(pin commit)" patches/*.patch
 get recomp-ui "${2:-$(pin recomp-ui)}" "$(pin recomp-ui-commit)" patches/recomp-ui/*.patch
-cp assets/icon.ico engine/assets/icon.ico  # the game window shows our icon too
+cp assets/icon.ico engine/assets/icon.ico  # until the setup has drawn the game's own (src/save_icon.cpp)

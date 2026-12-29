@@ -1,0 +1,21 @@
+diff --git a/host/window.cpp b/host/window.cpp
+index 210c5c8..acb9a14 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -737,7 +737,15 @@ void load_keys() {
+     // The app may write its choice of the renderer before the game's first start: then the file becomes the full one with that choice.
+     if (have && text.starts_with(keymap::kAppMark)) {
+         if (std::FILE *out = ps2::os::open(g_keys_path, "w")) {
+-            const std::string full = keymap::with_renderer(keymap::default_file_text(), config.renderer == 1);
++            // Treasure Planet PS2: with every line that was in it. Only the renderer was kept, so the resolution, widescreen and the volume
++            // from the start window held for one start.
++            std::string full = keymap::default_file_text();
++            for (std::size_t from = 0, to; from < text.size(); from = to + 1) {
++                to = std::min(text.find('\n', from), text.size());
++                std::string line = text.substr(from, to - from);
++                while (!line.empty() && line.back() == '\r') line.pop_back();
++                if (!line.empty() && line[0] != '#') full += line + "\n";
++            }
+             std::fwrite(full.data(), 1, full.size(), out);
+             std::fclose(out);
+         }

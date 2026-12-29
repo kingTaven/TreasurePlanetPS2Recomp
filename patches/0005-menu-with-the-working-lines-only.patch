@@ -1,0 +1,16 @@
+diff --git a/host/quickmenu.cpp b/host/quickmenu.cpp
+index 0b1ac69..bfd1dd7 100644
+--- a/host/quickmenu.cpp
++++ b/host/quickmenu.cpp
+@@ -294,7 +294,10 @@ bool Menu::visible(int entry) const {
+     if (kCommands[entry] == Command::lobby) return false;
+ #endif
+     if (kCommands[entry] == Command::tex_pack) return tex_pack_row_;
+-    return picture_entries_ || !classic_only(kCommands[entry]);
++    // Treasure Planet PS2: only the lines that do something. PCSX2's renderer always draws: changing to the other one stopped the game for
++    // 15 seconds, its picture is smaller, and the choice stayed in keys.ini (it can still be made there).
++    if (kCommands[entry] == Command::renderer) return false;
++    return picture_entries_ || !(classic_only(kCommands[entry]) || of_the_picture(kCommands[entry]));
+ }
+ 
+ bool Menu::usable(int entry) const {

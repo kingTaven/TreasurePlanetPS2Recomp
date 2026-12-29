@@ -9,7 +9,7 @@ file(READ VERSION RELEASE_VERSION)
 string(STRIP "${RELEASE_VERSION}" RELEASE_VERSION)
 find_package(SDL2 REQUIRED CONFIG PATHS "${TP_ENGINE}/third_party/sdl2" NO_DEFAULT_PATH)
 
-add_library(core STATIC src/core.cpp)
+add_library(core STATIC src/core.cpp src/save_icon.cpp)
 target_compile_features(core PUBLIC cxx_std_20)
 target_compile_options(core PRIVATE -Wall -Wextra)
 target_compile_definitions(core PRIVATE RELEASE_VERSION="${RELEASE_VERSION}")
