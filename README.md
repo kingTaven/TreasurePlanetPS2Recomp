@@ -11,10 +11,11 @@ This is not the PlayStation 1 game. For that one there is
 
 1. You need a disc image of the American PlayStation 2 disc, as `.iso` or `.chd`, made from your own disc, and a PC with
    Windows 10 or 11 (64-bit) and a graphics card with Direct3D 12 or Vulkan.
-2. Unpack the download into a folder of its own and start `TreasurePlanetPS2.exe`. Windows may stop the first start
+2. Download the zip from the [newest release](https://github.com/kingTaven/TreasurePlanetPS2Recomp/releases/latest),
+   unpack it into a folder of its own and start `TreasurePlanetPS2.exe`. Windows may stop the first start
    ("Windows protected your PC"): More info, then Run anyway.
-3. Choose your disc image. The first time, the build tools are downloaded from their makers' pages (about 300 MB)
-   and the game is built from your disc. That takes a few minutes, once. You need about 2 GB of free room
+3. Choose your disc image. The first time, the build tools and three libraries are downloaded from their makers'
+   pages (about 360 MB) and the game is built from your disc. That takes a few minutes, once. You need about 2 GB of free room
    (5 GB with a `.chd`, which has to be unpacked).
 4. Play.
 
